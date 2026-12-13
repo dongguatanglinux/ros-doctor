@@ -54,6 +54,20 @@ button.ghost:hover{color:var(--text);border-color:var(--pine)}
 .chip{background:#0f1712;border:1px dashed var(--line);color:var(--muted);border-radius:999px;padding:4px 12px;font-size:.82rem;cursor:pointer}
 .chip:hover{color:var(--text);border-color:var(--gold)}
 .privacy{color:var(--faint);font-size:.82rem;margin-top:10px}
+/* v2 guidance */
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 16px}
+.step{flex:1 1 160px;background:#0f1712;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.step b{color:var(--gold)}
+.loglabel{display:block;font-weight:600;margin:8px 0 8px}
+.logstatus{display:none;margin-top:10px;padding:9px 12px;border:1px solid var(--pine-d);border-radius:9px;background:#102019;color:#bfe6c9;font-size:.92rem}
+.logstatus.show{display:block}
+.samplewrap{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.sampleitem{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.sampledesc{color:var(--muted);font-size:.86rem;align-self:center}
+.samplehint{color:var(--faint);font-size:.86rem;margin:4px 0 0}
+.example pre{white-space:pre-wrap;word-break:break-word;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:12px;color:#f0c9c9;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.84rem}
+.example .lbl{color:var(--gold);font-weight:600;font-size:.86rem;text-transform:uppercase;letter-spacing:.04em}
+.shotnote{color:var(--faint);font-size:.85rem}
 /* results */
 #results{margin-top:6px}
 .result-summary{color:var(--muted);margin:16px 0 4px;font-size:.95rem}
@@ -62,7 +76,7 @@ button.ghost:hover{color:var(--text);border-color:var(--pine)}
 .diag.sev-medium{border-left-color:var(--med)} .diag.sev-low{border-left-color:var(--low)}
 .diag h3{margin:0 0 4px;font-size:1.08rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sev{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 9px;border-radius:999px;color:#0b100e}
-.sev-critical{background:var(--crit);color:#fff}.sev-high{background:var(--high)}.sev-medium{background:var(--med)}.sev-low{background:var(--low)}
+.sev.sev-critical{background:var(--crit);color:#fff}.sev.sev-high{background:var(--high)}.sev.sev-medium{background:var(--med)}.sev.sev-low{background:var(--low)}
 .matched{color:var(--faint);font-size:.8rem;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
 .diag .cause{color:var(--muted);margin:8px 0}
 .diag ol{margin:8px 0 0;padding-left:20px}
@@ -103,7 +117,7 @@ footer .ship{color:var(--gold);font-weight:600}
   <h1><span class="cross">✚</span> ROS Doctor</h1>
   <p class="tagline" data-i18n="tagline">Paste a ROS / ROS 2 error log. Get a diagnosis and copy-ready fix commands — right in your browser, nothing leaves your machine.</p>
   <div class="meta">
-    <span class="badge"><b>v0.1</b> · 2026-12-13</span>
+    <span class="badge"><b>v2</b> · 2026-12-13</span>
     <span class="badge" data-i18n="badgeShip">🎄 Merry Shipmas 2026</span>
     <span class="badge" data-i18n="badgeLocal">100% local · no uploads</span>
   </div>
@@ -112,19 +126,45 @@ footer .ship{color:var(--gold);font-weight:600}
 <section class="card" id="diagnoseCard">
   <h2><span class="dot">●</span> <span data-i18n="diagTitle">Diagnose an error</span></h2>
   <p class="sub" data-i18n="diagSub">Copy the terminal output around the error (a few lines before and after help most), paste it below, and hit Diagnose.</p>
+  <div class="steps" aria-label="How it works">
+    <div class="step"><b>1</b> · <span data-i18n="step1">Paste your ROS error</span></div>
+    <div class="step"><b>2</b> · <span data-i18n="step2">Tap Diagnose</span></div>
+    <div class="step"><b>3</b> · <span data-i18n="step3">Follow the fix steps</span></div>
+  </div>
+  <label class="loglabel" for="log" data-i18n="logLabel">ROS error log — paste terminal output here</label>
   <textarea id="log" data-i18n-ph="logPlaceholder" placeholder="Paste your apt / rosdep / build / runtime error output here…"></textarea>
+  <div class="logstatus" id="logStatus" aria-live="polite"></div>
   <div class="btnrow">
     <button class="primary" id="diagnoseBtn" type="button" data-i18n="diagnose">Diagnose</button>
     <button class="ghost" id="clearBtn" type="button" data-i18n="clear">Clear</button>
   </div>
-  <div class="samples">
+  <div class="samplewrap">
     <span data-i18n="trySample">No log handy? Try a sample:</span>
-    <button class="chip" type="button" data-sample="gpg">NO_PUBKEY</button>
-    <button class="chip" type="button" data-sample="module">ModuleNotFoundError</button>
-    <button class="chip" type="button" data-sample="tf">tf connection</button>
+    <div class="sampleitem"><button class="chip" type="button" data-sample="gpg">NO_PUBKEY</button><span class="sampledesc" data-i18n="sampleGpgDesc">apt update fails because the ROS signing key is missing</span></div>
+    <div class="sampleitem"><button class="chip" type="button" data-sample="module">ModuleNotFoundError</button><span class="sampledesc" data-i18n="sampleModuleDesc">a Python node cannot import rclpy / ROS commands are not found</span></div>
+    <div class="sampleitem"><button class="chip" type="button" data-sample="tf">tf connection</button><span class="sampledesc" data-i18n="sampleTfDesc">robot frames base_link and map are not connected in the tf tree</span></div>
+    <p class="samplehint" data-i18n="sampleHint">Not sure which fits? Tap any sample to see how diagnosis works.</p>
   </div>
   <p class="privacy" data-i18n="privacy">Your log is matched against the rule library locally in this page. Nothing is uploaded, stored, or sent anywhere.</p>
   <div id="results" aria-live="polite"></div>
+</section>
+
+<section class="card example" id="exampleCard">
+  <h2><span class="dot">●</span> <span data-i18n="exampleTitle">Example diagnosis</span></h2>
+  <p class="sub" data-i18n="exampleSub">A preview of what ROS Doctor returns — useful if you are just looking around.</p>
+  <p class="lbl" data-i18n="exampleErrorLabel">Sample error</p>
+  <pre>W: GPG error: http://packages.ros.org/ros2/ubuntu jammy InRelease
+The following signatures couldn't be verified because the public key is not available: NO_PUBKEY F42ED6FBAB17C654
+E: The repository 'http://packages.ros.org/ros2/ubuntu jammy InRelease' is not signed.</pre>
+  <p class="lbl" data-i18n="exampleCauseLabel">Likely cause</p>
+  <p data-i18n="exampleCause">ROS GPG key missing or expired — apt cannot verify packages from the ROS repository.</p>
+  <p class="lbl" data-i18n="exampleFixLabel">Fix steps</p>
+  <ol>
+    <li><span data-i18n="exampleFix1">Install the current ROS archive keyring:</span><div class="cmd">sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg<button class="copybtn" type="button">Copy</button></div></li>
+    <li><span data-i18n="exampleFix2">Verify the key fingerprint, then refresh package lists:</span><div class="cmd">gpg --show-keys /usr/share/keyrings/ros-archive-keyring.gpg
+sudo apt update<button class="copybtn" type="button">Copy</button></div></li>
+  </ol>
+  <p class="shotnote" data-i18n="exampleNote">Screenshot-style example: paste a real log above to get a diagnosis for your exact error.</p>
 </section>
 
 <section class="card" id="quickCard">
@@ -166,12 +206,19 @@ source ~/ros2_ws/install/setup.bash   # ROS 2<button class="copybtn" type="butto
 
 <section class="card" id="coverageCard">
   <h2><span class="dot">●</span> <span data-i18n="covTitle">What ROS Doctor covers</span></h2>
-  <p class="sub" data-i18n="covSub">Rule library v0.1 — every chip below is a diagnosable problem class.</p>
+  <p class="sub" data-i18n="covSub">Rule library v2 — every chip below is a diagnosable problem class.</p>
   <div class="coverage" id="coverage"></div>
 </section>
 
 <section class="card changelog" id="changelogCard">
   <h2><span class="dot">●</span> Changelog</h2>
+  <h3 style="margin:10px 0 4px">v2 — 2026-12-13</h3>
+  <ul>
+    <li data-i18n="clv2a">Feedback-driven first screen: a clear 3-step guide (paste → diagnose → fix) so the empty state tells you exactly what to do.</li>
+    <li data-i18n="clv2b">Paste confirmation: after pasting, ROS Doctor confirms the log was received and how many lines it has.</li>
+    <li data-i18n="clv2c">Clearer log label and sample descriptions, plus an example diagnosis card — thanks to tester feedback from @duc-34 and @sstanother.</li>
+    <li data-i18n="clv2d">Now also hosted on GitHub Pages for a reliable embedded preview.</li>
+  </ul>
   <h3 style="margin:10px 0 4px">v0.1 — 2026-12-13</h3>
   <ul>
     <li data-i18n="cl1">First release: local rule engine with 13 problem classes (keys, apt sources, rosdep, builds, Python, tf, Gazebo, master, permissions, mirrors…).</li>
@@ -189,7 +236,7 @@ source ~/ros2_ws/install/setup.bash   # ROS 2<button class="copybtn" type="butto
 
 <footer>
   <p class="ship">Built for Merry Shipmas 2026 🎄</p>
-  <p data-i18n="footNote">ROS Doctor v0.1 · Runs entirely in your browser · Made with envkit field experience</p>
+  <p data-i18n="footNote">ROS Doctor v2 · Runs entirely in your browser · Made with envkit field experience</p>
 </footer>
 </div>
 <script>
@@ -203,6 +250,24 @@ en:{
   diagSub:"Copy the terminal output around the error (a few lines before and after help most), paste it below, and hit Diagnose.",
   logPlaceholder:"Paste your apt / rosdep / build / runtime error output here…",
   diagnose:"Diagnose", clear:"Clear", trySample:"No log handy? Try a sample:",
+  step1:"Paste your ROS error", step2:"Tap Diagnose", step3:"Follow the fix steps",
+  logLabel:"ROS error log — paste terminal output here",
+  logReceived:"✓ Log received — {n} lines. Now tap Diagnose.",
+  sampleGpgDesc:"apt update fails because the ROS signing key is missing",
+  sampleModuleDesc:"a Python node cannot import rclpy / ROS commands are not found",
+  sampleTfDesc:"robot frames base_link and map are not connected in the tf tree",
+  sampleHint:"Not sure which fits? Tap any sample to see how diagnosis works.",
+  exampleTitle:"Example diagnosis",
+  exampleSub:"A preview of what ROS Doctor returns — useful if you are just looking around.",
+  exampleErrorLabel:"Sample error", exampleCauseLabel:"Likely cause", exampleFixLabel:"Fix steps",
+  exampleCause:"ROS GPG key missing or expired — apt cannot verify packages from the ROS repository.",
+  exampleFix1:"Install the current ROS archive keyring:",
+  exampleFix2:"Verify the key fingerprint, then refresh package lists:",
+  exampleNote:"Screenshot-style example: paste a real log above to get a diagnosis for your exact error.",
+  clv2a:"Feedback-driven first screen: a clear 3-step guide (paste → diagnose → fix) so the empty state tells you exactly what to do.",
+  clv2b:"Paste confirmation: after pasting, ROS Doctor confirms the log was received and how many lines it has.",
+  clv2c:"Clearer log label and sample descriptions, plus an example diagnosis card — thanks to tester feedback from @duc-34 and @sstanother.",
+  clv2d:"Now also hosted on GitHub Pages for a reliable embedded preview.",
   privacy:"Your log is matched against the rule library locally in this page. Nothing is uploaded, stored, or sent anywhere.",
   quickTitle:"Quick checks",
   quickSub:"The two checks that solve half of all ROS environment problems: right distro for your Ubuntu, and a sourced shell.",
@@ -211,7 +276,7 @@ en:{
   srcTitle:"Source cheat sheet", srcWs:"Your workspace (after building):",
   srcBashrc:"Make it permanent (append to ~/.bashrc):",
   covTitle:"What ROS Doctor covers",
-  covSub:"Rule library v0.1 — every chip below is a diagnosable problem class.",
+  covSub:"Rule library v2 — every chip below is a diagnosable problem class.",
   cl1:"First release: local rule engine with 13 problem classes (keys, apt sources, rosdep, builds, Python, tf, Gazebo, master, permissions, mirrors…).",
   cl2:"Copy-ready fix commands on every diagnosis card.",
   cl3:"Quick checks: Ubuntu ↔ ROS version map and source cheat sheet.",
@@ -219,7 +284,7 @@ en:{
   fbTitle:"Try it, then tell us what broke",
   fbBody:"ROS Doctor gets better with real error logs. If a diagnosis missed or a fix didn't work, leave feedback in the Merry Shipmas app or open an issue — paste the (sanitized) error and what happened. Every report becomes a new rule.",
   fbLink:"Open an issue on GitHub →",
-  footNote:"ROS Doctor v0.1 · Runs entirely in your browser · Made with envkit field experience",
+  footNote:"ROS Doctor v2 · Runs entirely in your browser · Made with envkit field experience",
   copy:"Copy", copied:"Copied ✓",
   found:"Found {n} matching problem(s). Start with the most severe:",
   none:"No known pattern matched. Work through this checklist — it catches most environment issues:",
@@ -245,6 +310,24 @@ zh:{
   diagSub:"把报错附近的终端输出复制下来（前后多带几行效果最好），粘贴到下面，点「诊断」。",
   logPlaceholder:"把 apt / rosdep / 构建 / 运行的报错输出粘贴到这里…",
   diagnose:"诊断", clear:"清空", trySample:"手边没日志？试试样例：",
+  step1:"粘贴 ROS 报错", step2:"点「诊断」", step3:"按修复步骤操作",
+  logLabel:"ROS 报错日志（粘贴终端输出）",
+  logReceived:"✓ 已收到日志（{n} 行），点「诊断」即可",
+  sampleGpgDesc:"apt update 因缺少 ROS 签名密钥而失败",
+  sampleModuleDesc:"Python 节点无法导入 rclpy / 找不到 ROS 命令",
+  sampleTfDesc:"base_link 与 map 两个坐标系在 tf 树中未连通",
+  sampleHint:"不确定选哪个？点任意样例即可看到诊断效果。",
+  exampleTitle:"诊断示例",
+  exampleSub:"先看看 ROS Doctor 会返回什么——适合只是逛逛的你。",
+  exampleErrorLabel:"示例报错", exampleCauseLabel:"可能原因", exampleFixLabel:"修复步骤",
+  exampleCause:"ROS GPG 密钥缺失或过期——apt 无法验证 ROS 仓库的软件包。",
+  exampleFix1:"安装当前 ROS 仓库密钥环：",
+  exampleFix2:"核对密钥指纹，然后刷新软件包列表：",
+  exampleNote:"示例卡片：在上方粘贴真实日志，即可得到针对你报错的诊断。",
+  clv2a:"根据测试反馈重做首屏：清晰的三步指引（粘贴 → 诊断 → 修复），空白状态也知道该做什么。",
+  clv2b:"粘贴确认：粘贴后会确认已收到日志并显示行数。",
+  clv2c:"更清晰的日志标签与样例说明，并新增诊断示例卡——感谢 @duc-34 与 @sstanother 的测试反馈。",
+  clv2d:"现已同时托管于 GitHub Pages，内嵌预览更可靠。",
   privacy:"你的日志只在本页与规则库本地匹配，不会上传、存储或发送到任何地方。",
   quickTitle:"快速自查",
   quickSub:"两个检查能解决一半 ROS 环境问题：Ubuntu 与 ROS 版本对不对、shell 有没有 source。",
@@ -253,7 +336,7 @@ zh:{
   srcTitle:"source 命令速查", srcWs:"你的工作空间（构建完成后）：",
   srcBashrc:"写入 ~/.bashrc 永久生效：",
   covTitle:"ROS Doctor 能诊断什么",
-  covSub:"规则库 v0.1——下面每个标签都是一类可诊断的问题。",
+  covSub:"规则库 v2——下面每个标签都是一类可诊断的问题。",
   cl1:"首发：本地规则引擎覆盖 13 类问题（密钥、APT 源、rosdep、构建、Python、tf、Gazebo、master、权限、镜像源等）。",
   cl2:"每张诊断卡都带可一键复制的修复命令。",
   cl3:"快速自查：Ubuntu ↔ ROS 版本对照表与 source 速查。",
@@ -261,7 +344,7 @@ zh:{
   fbTitle:"试用之后，告诉我们哪里不对",
   fbBody:"真实报错日志能让 ROS Doctor 越来越准。如果诊断没命中或修复没生效，请在 Merry Shipmas app 里留反馈，或开一个 issue——贴上脱敏后的报错和实际结果。每条反馈都会变成一条新规则。",
   fbLink:"去 GitHub 开 issue →",
-  footNote:"ROS Doctor v0.1 · 完全在浏览器中运行 · 源于 envkit 的实战经验",
+  footNote:"ROS Doctor v2 · 完全在浏览器中运行 · 源于 envkit 的实战经验",
   copy:"复制", copied:"已复制 ✓",
   found:"匹配到 {n} 个问题，先处理最严重的：",
   none:"没有匹配到已知模式。按下面这份清单逐项排查，能覆盖大多数环境问题：",
@@ -539,6 +622,7 @@ function applyLang(){
   var copies = document.querySelectorAll(".copybtn");
   for(var c=0;c<copies.length;c++) copies[c].textContent = t("copy");
   renderCoverage();
+  updateLogStatus();
   var res = document.getElementById("results");
   if(res.getAttribute("data-active")==="1") runDiagnose();
 }
@@ -567,6 +651,14 @@ function diagCard(rule, hits){
     +'<div class="matched">'+esc(t("matchedLabel"))+" "+hits.length+" "+esc(t("patternWord"))+": "+esc(hits.join(" · "))+'</div>'
     +'<p class="cause"><b>'+esc(t("causeLabel"))+":</b> "+esc(L.cause)+'</p>'
     +'<b>'+esc(t("fixLabel"))+'</b>'+fixList(L.fixes)+'</article>';
+}
+function updateLogStatus(){
+  var box = document.getElementById("logStatus");
+  var val = document.getElementById("log").value;
+  if(!val.trim()){ box.textContent=""; box.className="logstatus"; return; }
+  var n = val.split(/\n/).length;
+  box.textContent = t("logReceived").replace("{n}", n);
+  box.className = "logstatus show";
 }
 function runDiagnose(){
   var text = document.getElementById("log").value;
@@ -600,8 +692,11 @@ function copyText(txt, btn){
 }
 function init(){
   document.getElementById("diagnoseBtn").addEventListener("click", runDiagnose);
+  document.getElementById("log").addEventListener("input", updateLogStatus);
+  document.getElementById("log").addEventListener("paste", function(){ setTimeout(updateLogStatus, 0); });
   document.getElementById("clearBtn").addEventListener("click", function(){
     document.getElementById("log").value = "";
+    updateLogStatus();
     var res = document.getElementById("results");
     res.innerHTML = ""; res.removeAttribute("data-active");
   });
@@ -612,6 +707,7 @@ function init(){
   for(var i=0;i<chips.length;i++){
     chips[i].addEventListener("click", function(){
       document.getElementById("log").value = SAMPLES[this.getAttribute("data-sample")];
+      updateLogStatus();
       runDiagnose();
       document.getElementById("results").scrollIntoView({behavior:"smooth", block:"start"});
     });

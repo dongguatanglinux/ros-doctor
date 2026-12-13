@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROS Doctor — Diagnose ROS environment errors in your browser</title>
+<meta name="description" content="Paste a ROS / ROS 2 error log and get a local, rule-based diagnosis with copy-ready fix commands. Built for Merry Shipmas 2026.">
+<style>
+:root{
+  --bg:#0b100e; --bg2:#101713; --card:#141d18; --card2:#18231d;
+  --line:#26352c; --text:#e8efe9; --muted:#9db3a4; --faint:#6f8577;
+  --pine:#2ea36b; --pine-d:#1f7a4d; --holly:#d64545; --gold:#d9a84e;
+  --crit:#e05252; --high:#e08a3c; --med:#d9a84e; --low:#5aa469;
+  --code-bg:#0a0f0c; --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1100px 500px at 50% -120px,#17301f 0%,var(--bg) 55%);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.55}
+a{color:#7fd6a4}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 60px}
+/* header */
+header{padding:38px 0 8px;text-align:center;position:relative}
+.garland{height:6px;border-radius:3px;margin:0 auto 26px;max-width:520px;
+  background:repeating-linear-gradient(90deg,var(--pine-d) 0 26px,var(--holly) 26px 34px,var(--gold) 34px 42px)}
+h1{font-size:2.5rem;margin:0;letter-spacing:.5px}
+h1 .cross{color:var(--holly)}
+.tagline{color:var(--muted);margin:8px auto 0;max-width:640px;font-size:1.02rem}
+.meta{margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.badge{display:inline-block;padding:3px 12px;border:1px solid var(--line);border-radius:999px;font-size:.82rem;color:var(--muted);background:var(--card)}
+.badge b{color:var(--gold);font-weight:600}
+.langbar{position:absolute;top:22px;right:0}
+.langbar button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;
+  padding:6px 14px;cursor:pointer;font-size:.85rem}
+.langbar button:hover{border-color:var(--pine)}
+/* cards */
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:var(--radius);padding:22px;margin-top:22px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.card h2{margin:0 0 6px;font-size:1.25rem}
+.card h2 .dot{color:var(--holly)}
+.card p.sub{color:var(--muted);margin:0 0 14px;font-size:.95rem}
+/* diagnose */
+textarea#log{width:100%;min-height:170px;resize:vertical;background:var(--code-bg);color:#cfe8d4;
+  border:1px solid var(--line);border-radius:10px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88rem}
+textarea#log:focus{outline:2px solid var(--pine-d);border-color:var(--pine)}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+button.primary{background:linear-gradient(180deg,#35b573,var(--pine-d));color:#fff;border:0;border-radius:10px;
+  padding:11px 26px;font-size:1rem;font-weight:600;cursor:pointer}
+button.primary:hover{filter:brightness(1.08)}
+button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:10px 18px;cursor:pointer}
+button.ghost:hover{color:var(--text);border-color:var(--pine)}
+.samples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.samples span{color:var(--faint);font-size:.85rem;align-self:center}
+.chip{background:#0f1712;border:1px dashed var(--line);color:var(--muted);border-radius:999px;padding:4px 12px;font-size:.82rem;cursor:pointer}
+.chip:hover{color:var(--text);border-color:var(--gold)}
+.privacy{color:var(--faint);font-size:.82rem;margin-top:10px}
+/* v2 guidance */
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 16px}
+.step{flex:1 1 160px;background:#0f1712;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.step b{color:var(--gold)}
+.loglabel{display:block;font-weight:600;margin:8px 0 8px}
+.logstatus{display:none;margin-top:10px;padding:9px 12px;border:1px solid var(--pine-d);border-radius:9px;background:#102019;color:#bfe6c9;font-size:.92rem}
+.logstatus.show{display:block}
+.samplewrap{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.sampleitem{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.sampledesc{color:var(--muted);font-size:.86rem;align-self:center}
+.samplehint{color:var(--faint);font-size:.86rem;margin:4px 0 0}
+.example pre{white-space:pre-wrap;word-break:break-word;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:12px;color:#f0c9c9;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.84rem}
+.example .lbl{color:var(--gold);font-weight:600;font-size:.86rem;text-transform:uppercase;letter-spacing:.04em}
+.shotnote{color:var(--faint);font-size:.85rem}
+/* results */
+#results{margin-top:6px}
+.result-summary{color:var(--muted);margin:16px 0 4px;font-size:.95rem}
+.diag{border:1px solid var(--line);border-left:5px solid var(--med);border-radius:10px;padding:16px 18px;margin-top:14px;background:#101812}
+.diag.sev-critical{border-left-color:var(--crit)} .diag.sev-high{border-left-color:var(--high)}
+.diag.sev-medium{border-left-color:var(--med)} .diag.sev-low{border-left-color:var(--low)}
+.diag h3{margin:0 0 4px;font-size:1.08rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sev{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 9px;border-radius:999px;color:#0b100e}
+.sev.sev-critical{background:var(--crit);color:#fff}.sev.sev-high{background:var(--high)}.sev.sev-medium{background:var(--med)}.sev.sev-low{background:var(--low)}
+.matched{color:var(--faint);font-size:.8rem;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.diag .cause{color:var(--muted);margin:8px 0}
+.diag ol{margin:8px 0 0;padding-left:20px}
+.diag li{margin:10px 0}
+.cmd{position:relative;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px 46px 10px 12px;margin-top:6px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem;color:#bfe6c9;overflow-x:auto;white-space:pre}
+.copybtn{position:absolute;top:6px;right:6px;background:#1b2a20;color:var(--muted);border:1px solid var(--line);
+  border-radius:6px;padding:3px 9px;font-size:.75rem;cursor:pointer}
+.copybtn:hover{color:#fff;border-color:var(--pine)}
+/* quick checks */
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+th{background:#0f1712;color:var(--gold);font-weight:600}
+tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.qgrid h3{margin:4px 0 8px;font-size:1rem;color:#cfe8d4}
+.qitem{margin:12px 0}
+.qitem .lbl{color:var(--muted);font-size:.88rem}
+/* coverage */
+.coverage{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.coverage .chip{cursor:default}
+/* changelog + footer */
+.changelog ul{margin:8px 0;padding-left:20px;color:var(--muted)}
+footer{margin-top:34px;text-align:center;color:var(--faint);font-size:.9rem}
+footer .ship{color:var(--gold);font-weight:600}
+@media (max-width:680px){
+  h1{font-size:1.9rem}.qgrid{grid-template-columns:1fr}
+  .langbar{position:static;margin-bottom:14px;text-align:right}
+  .card{padding:16px} .cmd{font-size:.78rem}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="langbar"><button id="langToggle" type="button">中文</button></div>
+  <div class="garland" aria-hidden="true"></div>
+  <h1><span class="cross">✚</span> ROS Doctor</h1>
+  <p class="tagline" data-i18n="tagline">Paste a ROS / ROS 2 error log. Get a diagnosis and copy-ready fix commands — right in your browser, nothing leaves your machine.</p>
+  <div class="meta">
+    <span class="badge"><b>v2</b> · 2026-12-13</span>
+    <span class="badge" data-i18n="badgeShip">🎄 Merry Shipmas 2026</span>
+    <span class="badge" data-i18n="badgeLocal">100% local · no uploads</span>
+  </div>
+</header>
+
+<section class="card" id="diagnoseCard">
+  <h2><span class="dot">●</span> <span data-i18n="diagTitle">Diagnose an error</span></h2>
+  <p class="sub" data-i18n="diagSub">Copy the terminal output around the error (a few lines before and after help most), paste it below, and hit Diagnose.</p>
+  <div class="steps" aria-label="How it works">
+    <div class="step"><b>1</b> · <span data-i18n="step1">Paste your ROS error</span></div>
+    <div class="step"><b>2</b> · <span data-i18n="step2">Tap Diagnose</span></div>
+    <div class="step"><b>3</b> · <span data-i18n="step3">Follow the fix steps</span></div>
+  </div>
+  <label class="loglabel" for="log" data-i18n="logLabel">ROS error log — paste terminal output here</label>
+  <textarea id="log" data-i18n-ph="logPlaceholder" placeholder="Paste your apt / rosdep / build / runtime error output here…"></textarea>
+  <div class="logstatus" id="logStatus" aria-live="polite"></div>
+  <div class="btnrow">
+    <button class="primary" id="diagnoseBtn" type="button" data-i18n="diagnose">Diagnose</button>
+    <button class="ghost" id="clearBtn" type="button" data-i18n="clear">Clear</button>
+  </div>
+  <div class="samplewrap">
+    <span data-i18n="trySample">No log handy? Try a sample:</span>
+    <div class="sampleitem"><button class="chip" type="button" data-sample="gpg">NO_PUBKEY</button><span class="sampledesc" data-i18n="sampleGpgDesc">apt update fails because the ROS signing key is missing</span></div>
+    <div class="sampleitem"><button class="chip" type="button" data-sample="module">ModuleNotFoundError</button><span class="sampledesc" data-i18n="sampleModuleDesc">a Python node cannot import rclpy / ROS commands are not found</span></div>
+    <div class="sampleitem"><button class="chip" type="button" data-sample="tf">tf connection</button><span class="sampledesc" data-i18n="sampleTfDesc">robot frames base_link and map are not connected in the tf tree</span></div>
+    <p class="samplehint" data-i18n="sampleHint">Not sure which fits? Tap any sample to see how diagnosis works.</p>
+  </div>
+  <p class="privacy" data-i18n="privacy">Your log is matched against the rule library locally in this page. Nothing is uploaded, stored, or sent anywhere.</p>
+  <div id="results" aria-live="polite"></div>
+</section>
+
+<section class="card example" id="exampleCard">
+  <h2><span class="dot">●</span> <span data-i18n="exampleTitle">Example diagnosis</span></h2>
+  <p class="sub" data-i18n="exampleSub">A preview of what ROS Doctor returns — useful if you are just looking around.</p>
+  <p class="lbl" data-i18n="exampleErrorLabel">Sample error</p>
+  <pre>W: GPG error: http://packages.ros.org/ros2/ubuntu jammy InRelease
+The following signatures couldn't be verified because the public key is not available: NO_PUBKEY F42ED6FBAB17C654
+E: The repository 'http://packages.ros.org/ros2/ubuntu jammy InRelease' is not signed.</pre>
+  <p class="lbl" data-i18n="exampleCauseLabel">Likely cause</p>
+  <p data-i18n="exampleCause">ROS GPG key missing or expired — apt cannot verify packages from the ROS repository.</p>
+  <p class="lbl" data-i18n="exampleFixLabel">Fix steps</p>
+  <ol>
+    <li><span data-i18n="exampleFix1">Install the current ROS archive keyring:</span><div class="cmd">sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg<button class="copybtn" type="button">Copy</button></div></li>
+    <li><span data-i18n="exampleFix2">Verify the key fingerprint, then refresh package lists:</span><div class="cmd">gpg --show-keys /usr/share/keyrings/ros-archive-keyring.gpg
+sudo apt update<button class="copybtn" type="button">Copy</button></div></li>
+  </ol>
+  <p class="shotnote" data-i18n="exampleNote">Screenshot-style example: paste a real log above to get a diagnosis for your exact error.</p>
+</section>
+
+<section class="card" id="quickCard">
+  <h2><span class="dot">●</span> <span data-i18n="quickTitle">Quick checks</span></h2>
+  <p class="sub" data-i18n="quickSub">The two checks that solve half of all ROS environment problems: right distro for your Ubuntu, and a sourced shell.</p>
+  <div class="qgrid">
+    <div>
+      <h3 data-i18n="verTitle">Ubuntu ↔ ROS version map</h3>
+      <table>
+        <thead><tr><th>Ubuntu</th><th>ROS 1</th><th>ROS 2</th></tr></thead>
+        <tbody>
+          <tr><td>18.04 LTS</td><td>Melodic</td><td>—</td></tr>
+          <tr><td>20.04 LTS</td><td>Noetic</td><td>Foxy <span data-i18n="eol">(EOL)</span></td></tr>
+          <tr><td>22.04 LTS</td><td>—</td><td>Humble</td></tr>
+          <tr><td>24.04 LTS</td><td>—</td><td>Jazzy · Kilted</td></tr>
+        </tbody>
+      </table>
+      <div class="qitem"><span class="lbl" data-i18n="checkOs">Check your Ubuntu version:</span>
+        <div class="cmd">lsb_release -a<button class="copybtn" type="button">Copy</button></div></div>
+      <div class="qitem"><span class="lbl" data-i18n="checkDistro">Check the ROS distro your shell sees:</span>
+        <div class="cmd">echo $ROS_DISTRO<button class="copybtn" type="button">Copy</button></div></div>
+    </div>
+    <div>
+      <h3 data-i18n="srcTitle">Source cheat sheet</h3>
+      <div class="qitem"><span class="lbl">Noetic (ROS 1):</span>
+        <div class="cmd">source /opt/ros/noetic/setup.bash<button class="copybtn" type="button">Copy</button></div></div>
+      <div class="qitem"><span class="lbl">Humble (ROS 2):</span>
+        <div class="cmd">source /opt/ros/humble/setup.bash<button class="copybtn" type="button">Copy</button></div></div>
+      <div class="qitem"><span class="lbl">Jazzy (ROS 2):</span>
+        <div class="cmd">source /opt/ros/jazzy/setup.bash<button class="copybtn" type="button">Copy</button></div></div>
+      <div class="qitem"><span class="lbl" data-i18n="srcWs">Your workspace (after building):</span>
+        <div class="cmd">source ~/catkin_ws/devel/setup.bash   # ROS 1
+source ~/ros2_ws/install/setup.bash   # ROS 2<button class="copybtn" type="button">Copy</button></div></div>
+      <div class="qitem"><span class="lbl" data-i18n="srcBashrc">Make it permanent (append to ~/.bashrc):</span>
+        <div class="cmd">echo "source /opt/ros/humble/setup.bash" &gt;&gt; ~/.bashrc<button class="copybtn" type="button">Copy</button></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="coverageCard">
+  <h2><span class="dot">●</span> <span data-i18n="covTitle">What ROS Doctor covers</span></h2>
+  <p class="sub" data-i18n="covSub">Rule library v2 — every chip below is a diagnosable problem class.</p>
+  <div class="coverage" id="coverage"></div>
+</section>
+
+<section class="card changelog" id="changelogCard">
+  <h2><span class="dot">●</span> Changelog</h2>
+  <h3 style="margin:10px 0 4px">v2 — 2026-12-13</h3>
+  <ul>
+    <li data-i18n="clv2a">Feedback-driven first screen: a clear 3-step guide (paste → diagnose → fix) so the empty state tells you exactly what to do.</li>
+    <li data-i18n="clv2b">Paste confirmation: after pasting, ROS Doctor confirms the log was received and how many lines it has.</li>
+    <li data-i18n="clv2c">Clearer log label and sample descriptions, plus an example diagnosis card — thanks to tester feedback from @duc-34 and @sstanother.</li>
+    <li data-i18n="clv2d">Now also hosted on GitHub Pages for a reliable embedded preview.</li>
+  </ul>
+  <h3 style="margin:10px 0 4px">v0.1 — 2026-12-13</h3>
+  <ul>
+    <li data-i18n="cl1">First release: local rule engine with 13 problem classes (keys, apt sources, rosdep, builds, Python, tf, Gazebo, master, permissions, mirrors…).</li>
+    <li data-i18n="cl2">Copy-ready fix commands on every diagnosis card.</li>
+    <li data-i18n="cl3">Quick checks: Ubuntu ↔ ROS version map and source cheat sheet.</li>
+    <li data-i18n="cl4">English / 中文 bilingual UI, fully offline single file.</li>
+  </ul>
+</section>
+
+<section class="card" id="feedbackCard">
+  <h2><span class="dot">●</span> <span data-i18n="fbTitle">Try it, then tell us what broke</span></h2>
+  <p class="sub" data-i18n="fbBody">ROS Doctor gets better with real error logs. If a diagnosis missed or a fix didn't work, leave feedback in the Merry Shipmas app or open an issue — paste the (sanitized) error and what happened. Every report becomes a new rule.</p>
+  <p><a href="https://github.com/dongguatanglinux/ros-env-installer/issues" target="_blank" rel="noopener" data-i18n="fbLink">Open an issue on GitHub →</a></p>
+</section>
+
+<footer>
+  <p class="ship">Built for Merry Shipmas 2026 🎄</p>
+  <p data-i18n="footNote">ROS Doctor v2 · Runs entirely in your browser · Made with envkit field experience</p>
+</footer>
+</div>
+<script>
+"use strict";
+/* ================= i18n ================= */
+var I18N = {
+en:{
+  tagline:"Paste a ROS / ROS 2 error log. Get a diagnosis and copy-ready fix commands — right in your browser, nothing leaves your machine.",
+  badgeShip:"🎄 Merry Shipmas 2026", badgeLocal:"100% local · no uploads",
+  diagTitle:"Diagnose an error",
+  diagSub:"Copy the terminal output around the error (a few lines before and after help most), paste it below, and hit Diagnose.",
+  logPlaceholder:"Paste your apt / rosdep / build / runtime error output here…",
+  diagnose:"Diagnose", clear:"Clear", trySample:"No log handy? Try a sample:",
+  step1:"Paste your ROS error", step2:"Tap Diagnose", step3:"Follow the fix steps",
+  logLabel:"ROS error log — paste terminal output here",
+  logReceived:"✓ Log received — {n} lines. Now tap Diagnose.",
+  sampleGpgDesc:"apt update fails because the ROS signing key is missing",
+  sampleModuleDesc:"a Python node cannot import rclpy / ROS commands are not found",
+  sampleTfDesc:"robot frames base_link and map are not connected in the tf tree",
+  sampleHint:"Not sure which fits? Tap any sample to see how diagnosis works.",
+  exampleTitle:"Example diagnosis",
+  exampleSub:"A preview of what ROS Doctor returns — useful if you are just looking around.",
+  exampleErrorLabel:"Sample error", exampleCauseLabel:"Likely cause", exampleFixLabel:"Fix steps",
+  exampleCause:"ROS GPG key missing or expired — apt cannot verify packages from the ROS repository.",
+  exampleFix1:"Install the current ROS archive keyring:",
+  exampleFix2:"Verify the key fingerprint, then refresh package lists:",
+  exampleNote:"Screenshot-style example: paste a real log above to get a diagnosis for your exact error.",
+  clv2a:"Feedback-driven first screen: a clear 3-step guide (paste → diagnose → fix) so the empty state tells you exactly what to do.",
+  clv2b:"Paste confirmation: after pasting, ROS Doctor confirms the log was received and how many lines it has.",
+  clv2c:"Clearer log label and sample descriptions, plus an example diagnosis card — thanks to tester feedback from @duc-34 and @sstanother.",
+  clv2d:"Now also hosted on GitHub Pages for a reliable embedded preview.",
+  privacy:"Your log is matched against the rule library locally in this page. Nothing is uploaded, stored, or sent anywhere.",
+  quickTitle:"Quick checks",
+  quickSub:"The two checks that solve half of all ROS environment problems: right distro for your Ubuntu, and a sourced shell.",
+  verTitle:"Ubuntu ↔ ROS version map", eol:"(EOL)",
+  checkOs:"Check your Ubuntu version:", checkDistro:"Check the ROS distro your shell sees:",
+  srcTitle:"Source cheat sheet", srcWs:"Your workspace (after building):",
+  srcBashrc:"Make it permanent (append to ~/.bashrc):",
+  covTitle:"What ROS Doctor covers",
+  covSub:"Rule library v2 — every chip below is a diagnosable problem class.",
+  cl1:"First release: local rule engine with 13 problem classes (keys, apt sources, rosdep, builds, Python, tf, Gazebo, master, permissions, mirrors…).",
+  cl2:"Copy-ready fix commands on every diagnosis card.",
+  cl3:"Quick checks: Ubuntu ↔ ROS version map and source cheat sheet.",
+  cl4:"English / 中文 bilingual UI, fully offline single file.",
+  fbTitle:"Try it, then tell us what broke",
+  fbBody:"ROS Doctor gets better with real error logs. If a diagnosis missed or a fix didn't work, leave feedback in the Merry Shipmas app or open an issue — paste the (sanitized) error and what happened. Every report becomes a new rule.",
+  fbLink:"Open an issue on GitHub →",
+  footNote:"ROS Doctor v2 · Runs entirely in your browser · Made with envkit field experience",
+  copy:"Copy", copied:"Copied ✓",
+  found:"Found {n} matching problem(s). Start with the most severe:",
+  none:"No known pattern matched. Work through this checklist — it catches most environment issues:",
+  empty:"Paste an error log first — or tap a sample above to see how it works.",
+  matchedLabel:"matched", patternWord:"pattern(s)",
+  causeLabel:"Likely cause", fixLabel:"Fix steps",
+  sev:{critical:"Critical",high:"High",medium:"Medium",low:"Low"},
+  fbTitle2:"Generic troubleshooting checklist",
+  fbCause:"The log didn't match a known signature. Most ROS environment failures come from a short list of causes — check them in this order:",
+  fbFixes:[
+    {t:"Confirm your Ubuntu version and that it matches your ROS distro (see the version map below).",c:"lsb_release -a"},
+    {t:"Confirm the shell has ROS sourced — an empty result means it doesn't.",c:"echo $ROS_DISTRO"},
+    {t:"Source ROS and your workspace, then retry in a fresh terminal.",c:"source /opt/ros/$ROS_DISTRO/setup.bash"},
+    {t:"Refresh package lists and check for broken sources or keys.",c:"sudo apt update"},
+    {t:"Let rosdep verify workspace dependencies (run inside your workspace).",c:"rosdep check --from-paths src --ignore-src"},
+    {t:"Still stuck? Copy 20–30 lines around the first ERROR line (not the last one) and diagnose again — the first error is usually the real one."}
+  ]
+},
+zh:{
+  tagline:"粘贴 ROS / ROS 2 报错日志，立刻得到诊断和可复制的修复命令——全部在浏览器本地完成，数据不出你的电脑。",
+  badgeShip:"🎄 Merry Shipmas 2026", badgeLocal:"100% 本地运行 · 不上传",
+  diagTitle:"诊断报错",
+  diagSub:"把报错附近的终端输出复制下来（前后多带几行效果最好），粘贴到下面，点「诊断」。",
+  logPlaceholder:"把 apt / rosdep / 构建 / 运行的报错输出粘贴到这里…",
+  diagnose:"诊断", clear:"清空", trySample:"手边没日志？试试样例：",
+  step1:"粘贴 ROS 报错", step2:"点「诊断」", step3:"按修复步骤操作",
+  logLabel:"ROS 报错日志（粘贴终端输出）",
+  logReceived:"✓ 已收到日志（{n} 行），点「诊断」即可",
+  sampleGpgDesc:"apt update 因缺少 ROS 签名密钥而失败",
+  sampleModuleDesc:"Python 节点无法导入 rclpy / 找不到 ROS 命令",
+  sampleTfDesc:"base_link 与 map 两个坐标系在 tf 树中未连通",
+  sampleHint:"不确定选哪个？点任意样例即可看到诊断效果。",
+  exampleTitle:"诊断示例",
+  exampleSub:"先看看 ROS Doctor 会返回什么——适合只是逛逛的你。",
+  exampleErrorLabel:"示例报错", exampleCauseLabel:"可能原因", exampleFixLabel:"修复步骤",
+  exampleCause:"ROS GPG 密钥缺失或过期——apt 无法验证 ROS 仓库的软件包。",
+  exampleFix1:"安装当前 ROS 仓库密钥环：",
+  exampleFix2:"核对密钥指纹，然后刷新软件包列表：",
+  exampleNote:"示例卡片：在上方粘贴真实日志，即可得到针对你报错的诊断。",
+  clv2a:"根据测试反馈重做首屏：清晰的三步指引（粘贴 → 诊断 → 修复），空白状态也知道该做什么。",
+  clv2b:"粘贴确认：粘贴后会确认已收到日志并显示行数。",
+  clv2c:"更清晰的日志标签与样例说明，并新增诊断示例卡——感谢 @duc-34 与 @sstanother 的测试反馈。",
+  clv2d:"现已同时托管于 GitHub Pages，内嵌预览更可靠。",
+  privacy:"你的日志只在本页与规则库本地匹配，不会上传、存储或发送到任何地方。",
+  quickTitle:"快速自查",
+  quickSub:"两个检查能解决一半 ROS 环境问题：Ubuntu 与 ROS 版本对不对、shell 有没有 source。",
+  verTitle:"Ubuntu ↔ ROS 版本对照表", eol:"（已停维护）",
+  checkOs:"查你的 Ubuntu 版本：", checkDistro:"查当前 shell 识别到的 ROS 发行版：",
+  srcTitle:"source 命令速查", srcWs:"你的工作空间（构建完成后）：",
+  srcBashrc:"写入 ~/.bashrc 永久生效：",
+  covTitle:"ROS Doctor 能诊断什么",
+  covSub:"规则库 v2——下面每个标签都是一类可诊断的问题。",
+  cl1:"首发：本地规则引擎覆盖 13 类问题（密钥、APT 源、rosdep、构建、Python、tf、Gazebo、master、权限、镜像源等）。",
+  cl2:"每张诊断卡都带可一键复制的修复命令。",
+  cl3:"快速自查：Ubuntu ↔ ROS 版本对照表与 source 速查。",
+  cl4:"中英双语界面，单文件完全离线可用。",
+  fbTitle:"试用之后，告诉我们哪里不对",
+  fbBody:"真实报错日志能让 ROS Doctor 越来越准。如果诊断没命中或修复没生效，请在 Merry Shipmas app 里留反馈，或开一个 issue——贴上脱敏后的报错和实际结果。每条反馈都会变成一条新规则。",
+  fbLink:"去 GitHub 开 issue →",
+  footNote:"ROS Doctor v2 · 完全在浏览器中运行 · 源于 envkit 的实战经验",
+  copy:"复制", copied:"已复制 ✓",
+  found:"匹配到 {n} 个问题，先处理最严重的：",
+  none:"没有匹配到已知模式。按下面这份清单逐项排查，能覆盖大多数环境问题：",
+  empty:"先粘贴一段报错日志——或者点上面的样例看看效果。",
+  matchedLabel:"命中", patternWord:"条模式",
+  causeLabel:"可能原因", fixLabel:"修复步骤",
+  sev:{critical:"严重",high:"高",medium:"中",low:"低"},
+  fbTitle2:"通用排查清单",
+  fbCause:"日志没有命中已知特征。大多数 ROS 环境故障来自一小串常见原因，按顺序排查：",
+  fbFixes:[
+    {t:"确认 Ubuntu 版本，并与 ROS 发行版对应（见下方版本对照表）。",c:"lsb_release -a"},
+    {t:"确认 shell 已 source ROS——输出为空说明没有。",c:"echo $ROS_DISTRO"},
+    {t:"source ROS 与工作空间，然后在新终端重试。",c:"source /opt/ros/$ROS_DISTRO/setup.bash"},
+    {t:"刷新软件包列表，排查坏源或密钥问题。",c:"sudo apt update"},
+    {t:"让 rosdep 检查工作空间依赖（在工作空间目录内运行）。",c:"rosdep check --from-paths src --ignore-src"},
+    {t:"还是不行？复制第一条 ERROR 前后 20–30 行（不是最后一条）再诊断一次——第一条错误通常才是真凶。"}
+  ]
+}};
+
+/* ================= Rule library =================
+   Each rule: id, severity, patterns (RegExp[]), en/zh {title, cause, fixes:[{t, c?}]}
+   Add a rule by appending one object — rendering and matching pick it up automatically. */
+var RULES = [
+{id:"gpg-key", severity:"high",
+ patterns:[/NO_PUBKEY/i,/EXPKEYSIG/i,/signature verification failed/i,/public key is not available/i,/key .* has expired/i,/GPG error/i],
+ en:{title:"ROS GPG key missing or expired",
+  cause:"apt cannot verify packages from the ROS repository because the signing key is missing or expired. Common after an OS upgrade or when the key was added with the deprecated apt-key flow.",
+  fixes:[
+   {t:"Install the current ROS archive keyring:",c:"sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg"},
+   {t:"Verify the key fingerprint before trusting it (never skip this):",c:"gpg --show-keys /usr/share/keyrings/ros-archive-keyring.gpg"},
+   {t:"Make sure the ROS source line references that keyring with signed-by, then refresh:",c:"sudo apt update"},
+   {t:"Remove the stale key added by old apt-key flows if apt still complains:",c:"sudo rm -f /etc/apt/trusted.gpg.d/ros.gpg"}]},
+ zh:{title:"ROS GPG 密钥缺失或过期",
+  cause:"apt 无法验证 ROS 仓库的软件包，因为签名密钥缺失或已过期。常见于系统升级后，或密钥是用旧版 apt-key 流程添加的。",
+  fixes:[
+   {t:"安装当前 ROS 仓库密钥环：",c:"sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg"},
+   {t:"信任前先核对密钥指纹（这一步不要省）：",c:"gpg --show-keys /usr/share/keyrings/ros-archive-keyring.gpg"},
+   {t:"确认 ROS 源的配置行用 signed-by 指向该密钥环，然后刷新：",c:"sudo apt update"},
+   {t:"若 apt 仍报错，删掉旧 apt-key 流程留下的过期密钥：",c:"sudo rm -f /etc/apt/trusted.gpg.d/ros.gpg"}]}},
+{id:"apt-source-404", severity:"high",
+ patterns:[/does not have a Release file/i,/404\s+Not Found/i,/Failed to fetch/i,/Repository .* is not signed/i,/The repository .* no longer has a Release/i],
+ en:{title:"APT source broken (404 / missing Release file)",
+  cause:"The ROS apt source points at a repository that doesn't exist for your Ubuntu codename — e.g. jammy packages requested on noble — or the mirror is incomplete.",
+  fixes:[
+   {t:"Check your Ubuntu codename:",c:"lsb_release -cs"},
+   {t:"Rewrite the ROS 2 source with the matching codename:",c:"echo \"deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(lsb_release -cs) main\" | sudo tee /etc/apt/sources.list.d/ros2.list"},
+   {t:"Refresh and watch for remaining errors:",c:"sudo apt update"},
+   {t:"If a mirror 404s, switch back to packages.ros.org or a complete mirror, then retry."}]},
+ zh:{title:"APT 源失效（404 / 缺 Release 文件）",
+  cause:"ROS 的 apt 源指向了与你的 Ubuntu 代号不匹配的仓库（例如在 noble 上请求 jammy 的包），或镜像源不完整。",
+  fixes:[
+   {t:"查看你的 Ubuntu 代号：",c:"lsb_release -cs"},
+   {t:"用匹配的代号重写 ROS 2 源：",c:"echo \"deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(lsb_release -cs) main\" | sudo tee /etc/apt/sources.list.d/ros2.list"},
+   {t:"刷新并留意剩余报错：",c:"sudo apt update"},
+   {t:"若某个镜像 404，切回 packages.ros.org 或完整的镜像再重试。"}]}},
+{id:"rosdep-fail", severity:"medium",
+ patterns:[/rosdep experienced an error/i,/cannot download default sources list/i,/could not have their rosdep keys resolved/i,/rosdep.*(failed|error)/i,/ERROR: the following packages/i],
+ en:{title:"rosdep init / update / resolution failure",
+  cause:"rosdep can't fetch its rule database or resolve a dependency key. Usually network/proxy trouble, a missing rosdep init, or a package whose system dependency has no rosdep rule.",
+  fixes:[
+   {t:"Initialize rosdep once (skip if it says already initialized):",c:"sudo rosdep init"},
+   {t:"Update the rule database:",c:"rosdep update"},
+   {t:"Install workspace dependencies, skipping unresolvable ones:",c:"rosdep install --from-paths src --ignore-src -r -y"},
+   {t:"If downloads time out, check proxy/DNS — rosdep needs raw.githubusercontent.com reachable."}]},
+ zh:{title:"rosdep 初始化 / 更新 / 解析失败",
+  cause:"rosdep 拉不到规则库或解析不了某个依赖键。通常是网络/代理问题、没做 rosdep init，或某个系统依赖没有 rosdep 规则。",
+  fixes:[
+   {t:"初始化 rosdep（提示已初始化可跳过）：",c:"sudo rosdep init"},
+   {t:"更新规则库：",c:"rosdep update"},
+   {t:"安装工作空间依赖，跳过无法解析的：",c:"rosdep install --from-paths src --ignore-src -r -y"},
+   {t:"若下载超时，检查代理/DNS——rosdep 需要能访问 raw.githubusercontent.com。"}]}},
+{id:"build-error", severity:"high",
+ patterns:[/CMake Error/i,/Could NOT find (?!a connection)/i,/fatal error: .*No such file or directory/i,/make: \*\*\* .* Error/i,/colcon.*(failed|error)/i,/catkin_make.*(failed|error)/i,/undefined reference to/i],
+ en:{title:"catkin / colcon build failure",
+  cause:"The build stopped on a missing dependency, a missing header, or a CMake configuration problem. The last lines are usually fallout — the first CMake Error is the real one.",
+  fixes:[
+   {t:"Install missing dependencies first:",c:"rosdep install --from-paths src --ignore-src -r -y"},
+   {t:"Clean stale build artifacts and rebuild:",c:"rm -rf build devel install log && colcon build"},
+   {t:"For ROS 1 workspaces:",c:"rm -rf build devel && catkin_make"},
+   {t:"Source the workspace after a successful build:",c:"source install/setup.bash   # ROS 2 · source devel/setup.bash for ROS 1"},
+   {t:"\"Could NOT find <pkg>\" means that package isn't installed or isn't sourced — install ros-$ROS_DISTRO-<pkg> or build it in the same workspace."}]},
+ zh:{title:"catkin / colcon 构建失败",
+  cause:"构建因依赖缺失、头文件缺失或 CMake 配置问题中断。最后几行通常是连锁反应——第一条 CMake Error 才是真凶。",
+  fixes:[
+   {t:"先补齐缺失依赖：",c:"rosdep install --from-paths src --ignore-src -r -y"},
+   {t:"清理旧构建产物后重建：",c:"rm -rf build devel install log && colcon build"},
+   {t:"ROS 1 工作空间用：",c:"rm -rf build devel && catkin_make"},
+   {t:"构建成功后 source 工作空间：",c:"source install/setup.bash   # ROS 2 · ROS 1 用 source devel/setup.bash"},
+   {t:"出现 Could NOT find <pkg> 说明该包没装或没被 source——安装 ros-$ROS_DISTRO-<pkg> 或在同一工作空间构建它。"}]}},
+{id:"python-module", severity:"medium",
+ patterns:[/ModuleNotFoundError/i,/ImportError/i,/No module named/i,/ModuleNotFound/i],
+ en:{title:"Python module not found / version mismatch",
+  cause:"The Python interpreter running your node can't see the module. Classic causes: wrong Python version for the distro (Noetic=3.8, Humble=3.10, Jazzy=3.12), package installed for a different interpreter, or the workspace isn't sourced so PYTHONPATH misses it.",
+  fixes:[
+   {t:"Check which Python is running:",c:"python3 --version && which python3"},
+   {t:"Install the module for that interpreter:",c:"python3 -m pip install <module-name>"},
+   {t:"Source ROS and your workspace so PYTHONPATH includes built packages:",c:"source /opt/ros/$ROS_DISTRO/setup.bash && source install/setup.bash"},
+   {t:"Avoid mixing conda/system Pythons with ROS — use the system python3 the distro was built for."}]},
+ zh:{title:"Python 模块找不到 / 版本不匹配",
+  cause:"运行节点的 Python 解释器看不到该模块。常见原因：Python 版本与发行版不匹配（Noetic=3.8、Humble=3.10、Jazzy=3.12）、包装给了另一个解释器、或工作空间没 source 导致 PYTHONPATH 缺路径。",
+  fixes:[
+   {t:"确认正在用的 Python：",c:"python3 --version && which python3"},
+   {t:"给这个解释器装模块：",c:"python3 -m pip install <module-name>"},
+   {t:"source ROS 与工作空间，让 PYTHONPATH 包含已构建的包：",c:"source /opt/ros/$ROS_DISTRO/setup.bash && source install/setup.bash"},
+   {t:"不要把 conda/系统 Python 与 ROS 混用——用该发行版构建时对应的系统 python3。"}]}},
+{id:"tf-error", severity:"medium",
+ patterns:[/Could not find a connection/i,/LookupException/i,/ExtrapolationException/i,/tf2.*exception/i,/frame .* does not exist/i,/transform.*not available/i],
+ en:{title:"tf transform lookup failure",
+  cause:"A node asked for a transform between frames that aren't connected (yet), or the transform is too old/new for the requested time. Often a missing static transform publisher, a wrong frame name, or use_sim_time mismatch.",
+  fixes:[
+   {t:"Draw the tf tree to see what's actually connected:",c:"ros2 run tf2_tools view_frames   # ROS 1: rosrun tf view_frames"},
+   {t:"Watch live transforms:",c:"ros2 topic echo /tf   # ROS 1: rostopic echo /tf"},
+   {t:"Check frame names match exactly (leading slashes and typos count), and that a static_transform_publisher or robot_state_publisher is running."},
+   {t:"With simulated time, make sure every node has use_sim_time=true and /clock is publishing — extrapolation errors usually mean clock trouble."}]},
+ zh:{title:"tf 变换查找失败",
+  cause:"节点请求的两个坐标系之间没有连通的变换，或变换时间太旧/太新。常见于缺少静态变换发布者、坐标系名字写错、或 use_sim_time 不一致。",
+  fixes:[
+   {t:"画出 tf 树看实际连通情况：",c:"ros2 run tf2_tools view_frames   # ROS 1: rosrun tf view_frames"},
+   {t:"查看实时变换：",c:"ros2 topic echo /tf   # ROS 1: rostopic echo /tf"},
+   {t:"核对坐标系名字完全一致（前导斜杠和拼写都算），并确认 static_transform_publisher 或 robot_state_publisher 在运行。"},
+   {t:"用仿真时间时，确保所有节点 use_sim_time=true 且 /clock 在发布——外推错误通常是时钟问题。"}]}},
+{id:"gazebo-fail", severity:"medium",
+ patterns:[/gzserver/i,/gazebo.*(failed|error|exited)/i,/Failed to load plugin/i,/libgazebo/i,/Unable to load model/i,/gzclient/i],
+ en:{title:"Gazebo fails to start",
+  cause:"Gazebo or its ROS plugins aren't installed for your distro, a stale gzserver is holding the port, or the machine/VM lacks 3D acceleration for the GUI client.",
+  fixes:[
+   {t:"Install the Gazebo ROS integration for your distro:",c:"sudo apt install ros-$ROS_DISTRO-gazebo-ros-pkgs"},
+   {t:"Kill stale Gazebo processes, then retry:",c:"killall gzserver gzclient 2>/dev/null; echo done"},
+   {t:"In a VM or headless box, run the server without GUI:",c:"gzserver --verbose"},
+   {t:"Source Gazebo's setup if models/plugins aren't found:",c:"source /usr/share/gazebo/setup.sh"}]},
+ zh:{title:"Gazebo 启动失败",
+  cause:"你的发行版没装 Gazebo 或其 ROS 插件、旧 gzserver 占着端口、或机器/虚拟机缺少 GUI 客户端需要的 3D 加速。",
+  fixes:[
+   {t:"安装对应发行版的 Gazebo ROS 集成包：",c:"sudo apt install ros-$ROS_DISTRO-gazebo-ros-pkgs"},
+   {t:"杀掉残留的 Gazebo 进程再重试：",c:"killall gzserver gzclient 2>/dev/null; echo done"},
+   {t:"虚拟机或无头环境只跑服务端：",c:"gzserver --verbose"},
+   {t:"模型/插件找不到时 source Gazebo 环境：",c:"source /usr/share/gazebo/setup.sh"}]}},
+{id:"master-refused", severity:"high",
+ patterns:[/Unable to communicate with master/i,/Failed to contact master/i,/Connection refused.*11311/i,/rosmaster.*(error|failed)/i,/\[rospy\.internal\]/i],
+ en:{title:"Cannot reach the ROS master (roscore)",
+  cause:"The node can't contact rosmaster — roscore isn't running, ROS_MASTER_URI points elsewhere, or multi-machine networking (ROS_IP / hostname / firewall) blocks port 11311.",
+  fixes:[
+   {t:"Start roscore in its own terminal first:",c:"roscore"},
+   {t:"Check where nodes think the master is:",c:"echo $ROS_MASTER_URI"},
+   {t:"On multi-machine setups set ROS_IP to this machine's reachable address:",c:"export ROS_IP=$(hostname -I | awk '{print $1}')"},
+   {t:"Confirm the master port is reachable:",c:"nc -zv localhost 11311"}]},
+ zh:{title:"连不上 ROS master（roscore）",
+  cause:"节点联系不上 rosmaster——roscore 没启动、ROS_MASTER_URI 指向别处，或多机网络（ROS_IP/主机名/防火墙）挡住了 11311 端口。",
+  fixes:[
+   {t:"先在单独终端启动 roscore：",c:"roscore"},
+   {t:"查看节点以为 master 在哪：",c:"echo $ROS_MASTER_URI"},
+   {t:"多机场景把 ROS_IP 设为本机可达地址：",c:"export ROS_IP=$(hostname -I | awk '{print $1}')"},
+   {t:"确认 master 端口可达：",c:"nc -zv localhost 11311"}]}},
+{id:"permission-tty", severity:"medium",
+ patterns:[/Permission denied.*\/dev\/tty/i,/could not open port/i,/\/dev\/ttyUSB/i,/dialout/i,/Permission denied.*serial/i],
+ en:{title:"Serial device permission denied (/dev/ttyUSB*)",
+  cause:"Your user isn't in the dialout group, so opening the USB serial device (lidar, IMU, Arduino…) is refused.",
+  fixes:[
+   {t:"Add your user to the dialout group:",c:"sudo usermod -aG dialout $USER"},
+   {t:"Log out and back in (group changes need a new session), then verify:",c:"groups | grep dialout"},
+   {t:"Check the device node and its owner:",c:"ls -l /dev/ttyUSB*"},
+   {t:"Avoid chmod 777 as a permanent fix — it resets on replug and hides the real issue."}]},
+ zh:{title:"串口设备权限被拒（/dev/ttyUSB*）",
+  cause:"你的用户不在 dialout 组里，打开 USB 串口设备（激光雷达、IMU、Arduino 等）被拒绝。",
+  fixes:[
+   {t:"把用户加入 dialout 组：",c:"sudo usermod -aG dialout $USER"},
+   {t:"注销重新登录（组变更需要新会话），然后验证：",c:"groups | grep dialout"},
+   {t:"查看设备节点及其属主：",c:"ls -l /dev/ttyUSB*"},
+   {t:"不要把 chmod 777 当长期方案——重新插拔就失效，还掩盖真正的问题。"}]}},
+{id:"apt-package-not-found", severity:"medium",
+ patterns:[/Unable to locate package/i,/has no installation candidate/i,/E: Package .* is not available/i],
+ en:{title:"APT cannot locate the package",
+  cause:"Package lists are stale, the universe repository is disabled, or the package name doesn't exist for your distro (ROS package names embed the distro: ros-humble-…, ros-noetic-…).",
+  fixes:[
+   {t:"Refresh package lists first:",c:"sudo apt update"},
+   {t:"Enable the universe repository if it's off:",c:"sudo add-apt-repository universe && sudo apt update"},
+   {t:"Search for the exact name:",c:"apt search ros-$ROS_DISTRO- | head -30"},
+   {t:"Double-check the distro in the name matches echo $ROS_DISTRO."}]},
+ zh:{title:"APT 找不到软件包",
+  cause:"软件包列表过期、universe 仓库未启用，或该包名在你的发行版不存在（ROS 包名带发行版前缀：ros-humble-…、ros-noetic-…）。",
+  fixes:[
+   {t:"先刷新软件包列表：",c:"sudo apt update"},
+   {t:"universe 未启用时打开它：",c:"sudo add-apt-repository universe && sudo apt update"},
+   {t:"搜索确切包名：",c:"apt search ros-$ROS_DISTRO- | head -30"},
+   {t:"核对包名里的发行版与 echo $ROS_DISTRO 一致。"}]}},
+{id:"not-sourced", severity:"high",
+ patterns:[/rosrun: command not found/i,/ros2: command not found/i,/roscore: command not found/i,/catkin_make: command not found/i,/colcon: command not found/i,/rostopic: command not found/i],
+ en:{title:"ROS commands not found — shell not sourced",
+  cause:"ROS is installed but this shell never sourced its setup file, so rosrun/ros2/colcon aren't on PATH. Every new terminal needs it (or a ~/.bashrc entry).",
+  fixes:[
+   {t:"Source ROS now:",c:"source /opt/ros/$ROS_DISTRO/setup.bash"},
+   {t:"If $ROS_DISTRO is empty, source by name, e.g.:",c:"source /opt/ros/humble/setup.bash"},
+   {t:"Make every new terminal do it automatically:",c:"echo \"source /opt/ros/humble/setup.bash\" >> ~/.bashrc"},
+   {t:"For workspace packages, also source the workspace overlay:",c:"source ~/ros2_ws/install/setup.bash   # ROS 1: source ~/catkin_ws/devel/setup.bash"}]},
+ zh:{title:"ROS 命令找不到——shell 未 source",
+  cause:"ROS 装好了，但这个 shell 没 source 它的 setup 文件，rosrun/ros2/colcon 不在 PATH 里。每个新终端都需要 source（或写进 ~/.bashrc）。",
+  fixes:[
+   {t:"立即 source ROS：",c:"source /opt/ros/$ROS_DISTRO/setup.bash"},
+   {t:"若 $ROS_DISTRO 为空，按名字 source，例如：",c:"source /opt/ros/humble/setup.bash"},
+   {t:"让每个新终端自动生效：",c:"echo \"source /opt/ros/humble/setup.bash\" >> ~/.bashrc"},
+   {t:"工作空间里的包还要 source 工作空间 overlay：",c:"source ~/ros2_ws/install/setup.bash   # ROS 1: source ~/catkin_ws/devel/setup.bash"}]}},
+{id:"slow-mirror-disk", severity:"low",
+ patterns:[/No space left on device/i,/Hash Sum mismatch/i,/Connection timed out/i,/Temporary failure resolving/i,/Ign:.*(ros|ubuntu)/i,/Could not resolve host/i],
+ en:{title:"Slow / failing downloads or disk full",
+  cause:"apt downloads stall on a slow mirror, DNS fails, the hash of a partial download mismatches, or the disk filled up mid-install.",
+  fixes:[
+   {t:"Check free disk space first:",c:"df -h /"},
+   {t:"Clear partial downloads and retry:",c:"sudo apt clean && sudo apt update"},
+   {t:"Test DNS and reachability:",c:"ping -c2 packages.ros.org"},
+   {t:"Switch the Ubuntu/ROS mirror to a fast regional mirror, then apt update again — mirror choice is the usual cure for timeouts."}]},
+ zh:{title:"下载慢 / 失败或磁盘满",
+  cause:"apt 下载卡在慢镜像、DNS 解析失败、半截下载的哈希对不上，或安装中途磁盘满了。",
+  fixes:[
+   {t:"先查磁盘剩余空间：",c:"df -h /"},
+   {t:"清理半截下载后重试：",c:"sudo apt clean && sudo apt update"},
+   {t:"测试 DNS 与连通性：",c:"ping -c2 packages.ros.org"},
+   {t:"把 Ubuntu/ROS 源换成快速的区域镜像再 apt update——超时问题通常靠换源解决。"}]}},
+{id:"workspace-package-not-found", severity:"medium",
+ patterns:[/package '[^']+' not found/i,/Resource not found:/i,/rospack.*not found/i,/Package .* not found in workspace/i,/Failed to find.*package/i],
+ en:{title:"Workspace package not found at runtime",
+  cause:"The package exists in your workspace but the shell doesn't know about it: the workspace wasn't built, or its overlay setup.bash wasn't sourced after building.",
+  fixes:[
+   {t:"Build the workspace:",c:"colcon build   # ROS 1: catkin_make"},
+   {t:"Source the overlay in every terminal that runs it:",c:"source install/setup.bash   # ROS 1: source devel/setup.bash"},
+   {t:"Verify the package is discoverable:",c:"ros2 pkg list | grep <pkg>   # ROS 1: rospack find <pkg>"},
+   {t:"Check the name in package.xml matches what you typed — typos here are silent killers."}]},
+ zh:{title:"运行时找不到工作空间包",
+  cause:"包在工作空间里，但 shell 不知道它的存在：工作空间没构建，或构建后没 source overlay 的 setup.bash。",
+  fixes:[
+   {t:"构建工作空间：",c:"colcon build   # ROS 1: catkin_make"},
+   {t:"每个要运行它的终端都 source overlay：",c:"source install/setup.bash   # ROS 1: source devel/setup.bash"},
+   {t:"验证包能被找到：",c:"ros2 pkg list | grep <pkg>   # ROS 1: rospack find <pkg>"},
+   {t:"核对 package.xml 里的包名与你输入的一致——这里的拼写错误最阴险。"}]}}
+];
+</script>
+<script>
+"use strict";
+/* ================= Engine (pure, testable) ================= */
+var SEV_ORDER = {critical:0, high:1, medium:2, low:3};
+function matchRules(text){
+  var out = [];
+  if(!text) return out;
+  for(var i=0;i<RULES.length;i++){
+    var r = RULES[i], hits = [];
+    for(var j=0;j<r.patterns.length;j++){
+      var m = text.match(r.patterns[j]);
+      if(m) hits.push(m[0]);
+    }
+    if(hits.length) out.push({rule:r, hits:hits});
+  }
+  out.sort(function(a,b){
+    var s = SEV_ORDER[a.rule.severity]-SEV_ORDER[b.rule.severity];
+    return s!==0 ? s : b.hits.length-a.hits.length;
+  });
+  return out;
+}
+var SAMPLES = {
+gpg:"W: GPG error: http://packages.ros.org/ros2/ubuntu jammy InRelease: The following signatures couldn't be verified because the public key is not available: NO_PUBKEY F42ED6FBAB17C654\nE: The repository 'http://packages.ros.org/ros2/ubuntu jammy InRelease' is not signed.",
+module:"Traceback (most recent call last):\n  File \"/home/user/ros2_ws/src/my_pkg/my_pkg/node.py\", line 3, in <module>\n    import rclpy\nModuleNotFoundError: No module named 'rclpy'\n$ ros2 run my_pkg node\nros2: command not found",
+tf:"[ERROR] [tf2_buffer]: LookupException: Could not find a connection between 'base_link' and 'map' because they are not part of the same tree.\n[WARN] ExtrapolationException: Lookup would require extrapolation into the future."
+};
+
+/* ================= UI ================= */
+var lang = "en";
+function t(k){ return I18N[lang][k]; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function applyLang(){
+  document.documentElement.lang = (lang==="zh" ? "zh-CN" : "en");
+  var nodes = document.querySelectorAll("[data-i18n]");
+  for(var i=0;i<nodes.length;i++){ var k=nodes[i].getAttribute("data-i18n"); if(I18N[lang][k]) nodes[i].textContent=I18N[lang][k]; }
+  var ph = document.querySelectorAll("[data-i18n-ph]");
+  for(var j=0;j<ph.length;j++){ var pk=ph[j].getAttribute("data-i18n-ph"); if(I18N[lang][pk]) ph[j].setAttribute("placeholder", I18N[lang][pk]); }
+  document.getElementById("langToggle").textContent = (lang==="en" ? "中文" : "EN");
+  var copies = document.querySelectorAll(".copybtn");
+  for(var c=0;c<copies.length;c++) copies[c].textContent = t("copy");
+  renderCoverage();
+  updateLogStatus();
+  var res = document.getElementById("results");
+  if(res.getAttribute("data-active")==="1") runDiagnose();
+}
+function renderCoverage(){
+  var box = document.getElementById("coverage"); if(!box) return;
+  var html = "";
+  for(var i=0;i<RULES.length;i++) html += '<span class="chip">'+esc(RULES[i][lang].title)+'</span>';
+  box.innerHTML = html;
+}
+function cmdBlock(cmd){
+  return '<div class="cmd">'+esc(cmd)+'<button class="copybtn" type="button">'+esc(t("copy"))+'</button></div>';
+}
+function fixList(fixes){
+  var html = "<ol>";
+  for(var i=0;i<fixes.length;i++){
+    html += "<li>"+esc(fixes[i].t);
+    if(fixes[i].c) html += cmdBlock(fixes[i].c);
+    html += "</li>";
+  }
+  return html+"</ol>";
+}
+function diagCard(rule, hits){
+  var L = rule[lang];
+  return '<article class="diag sev-'+rule.severity+'">'
+    +'<h3>'+esc(L.title)+' <span class="sev sev-'+rule.severity+'">'+esc(t("sev")[rule.severity])+'</span></h3>'
+    +'<div class="matched">'+esc(t("matchedLabel"))+" "+hits.length+" "+esc(t("patternWord"))+": "+esc(hits.join(" · "))+'</div>'
+    +'<p class="cause"><b>'+esc(t("causeLabel"))+":</b> "+esc(L.cause)+'</p>'
+    +'<b>'+esc(t("fixLabel"))+'</b>'+fixList(L.fixes)+'</article>';
+}
+function updateLogStatus(){
+  var box = document.getElementById("logStatus");
+  var val = document.getElementById("log").value;
+  if(!val.trim()){ box.textContent=""; box.className="logstatus"; return; }
+  var n = val.split(/\n/).length;
+  box.textContent = t("logReceived").replace("{n}", n);
+  box.className = "logstatus show";
+}
+function runDiagnose(){
+  var text = document.getElementById("log").value;
+  var res = document.getElementById("results");
+  res.setAttribute("data-active","1");
+  if(!text.trim()){
+    res.innerHTML = '<p class="result-summary">'+esc(t("empty"))+'</p>'; return;
+  }
+  var matches = matchRules(text);
+  if(!matches.length){
+    res.innerHTML = '<p class="result-summary">'+esc(t("none"))+'</p>'
+      +'<article class="diag sev-medium"><h3>'+esc(t("fbTitle2"))+'</h3>'
+      +'<p class="cause">'+esc(t("fbCause"))+'</p>'+fixList(t("fbFixes"))+'</article>';
+    return;
+  }
+  var html = '<p class="result-summary">'+esc(t("found").replace("{n}", matches.length))+'</p>';
+  for(var i=0;i<matches.length;i++) html += diagCard(matches[i].rule, matches[i].hits);
+  res.innerHTML = html;
+}
+function copyText(txt, btn){
+  function done(){ btn.textContent = t("copied"); setTimeout(function(){ btn.textContent = t("copy"); }, 1400); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement("textarea"); ta.value = txt;
+    ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta); done();
+  }
+}
+function init(){
+  document.getElementById("diagnoseBtn").addEventListener("click", runDiagnose);
+  document.getElementById("log").addEventListener("input", updateLogStatus);
+  document.getElementById("log").addEventListener("paste", function(){ setTimeout(updateLogStatus, 0); });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    document.getElementById("log").value = "";
+    updateLogStatus();
+    var res = document.getElementById("results");
+    res.innerHTML = ""; res.removeAttribute("data-active");
+  });
+  document.getElementById("langToggle").addEventListener("click", function(){
+    lang = (lang==="en" ? "zh" : "en"); applyLang();
+  });
+  var chips = document.querySelectorAll("[data-sample]");
+  for(var i=0;i<chips.length;i++){
+    chips[i].addEventListener("click", function(){
+      document.getElementById("log").value = SAMPLES[this.getAttribute("data-sample")];
+      updateLogStatus();
+      runDiagnose();
+      document.getElementById("results").scrollIntoView({behavior:"smooth", block:"start"});
+    });
+  }
+  document.addEventListener("click", function(ev){
+    var btn = ev.target;
+    if(btn && btn.classList && btn.classList.contains("copybtn")){
+      var block = btn.parentElement;
+      var txt = block.textContent.replace(new RegExp(t("copy")+"$"),"").replace(new RegExp(t("copied")+"$"),"").trim();
+      copyText(txt, btn);
+    }
+  });
+  applyLang();
+}
+if(typeof document !== "undefined" && document.getElementById){
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+}
+/* Exposed for offline tests */
+if(typeof window !== "undefined") window.RosDoctor = {RULES:RULES, matchRules:matchRules, SAMPLES:SAMPLES};
+if(typeof module !== "undefined" && module.exports) module.exports = {RULES:RULES, matchRules:matchRules, SAMPLES:SAMPLES};
+</script>
+</body>
+</html>

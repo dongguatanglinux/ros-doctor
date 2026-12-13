@@ -2,11 +2,14 @@
 
 ![ROS Doctor](assets/cover.png)
 
+![ROS Doctor v2 screenshot](assets/screenshot.png)
+
 **Paste a ROS/ROS2 error. Get the cause and the fix commands.**
 
 ROS Doctor diagnoses ROS and ROS2 environment setup errors. Paste an error message and it identifies the likely cause from 13 known problem categories, then gives numbered fix steps with copy-ready commands — in English or Chinese.
 
-- **Live web tool:** https://muse.ai/s/ros-doctor-jxr72ynuxoxrxcx0/eAOlVjA7BXAMYyVDmuJXMb-stZeYJlIF7LQydAC2lFE
+- **Live web tool (GitHub Pages):** https://dongguatanglinux.github.io/ros-doctor/
+- **Live web tool (mirror):** https://muse.ai/s/ros-doctor-jxr72ynuxoxrxcx0/eAOlVjA7BXAMYyVDmuJXMb-stZeYJlIF7LQydAC2lFE
 - **ASI:One agent:** chat with ROS Doctor on ASI:One (Fetch.ai Agentverse) — see `agent/`
 - **Built for:** Merry Shipmas 2026 (Fetch.ai "Get your agent hired" + Nebius Power-Up)
 
@@ -20,7 +23,11 @@ When nothing matches, ROS Doctor falls back to a guided checklist (version → d
 
 ## Repository layout
 
-- `web/` — the live web tool: a single self-contained `index.html` (client-side rule engine, bilingual EN/ZH, one-click samples, Ubuntu↔ROS version table, source-command cheat sheet). No backend, no tracking, works offline.
+- `index.html` / `web/` — the live web tool: a single self-contained `index.html` (client-side rule engine, bilingual EN/ZH, one-click samples, Ubuntu↔ROS version table, source-command cheat sheet). No backend, no tracking, works offline. Served via GitHub Pages from the repo root.
+
+## v2 (2026-12-13)
+
+Feedback-driven update from Merry Shipmas testers (@duc-34, @sstanother): clear 3-step first-screen guidance, paste confirmation with line count, clearer log label, sample descriptions with a "not sure which fits" hint, an example diagnosis card, and GitHub Pages hosting so embedded previews load reliably.
 - `agent/` — the Fetch.ai uAgents version for Agentverse/ASI:One (Chat Protocol). Same 13-rule diagnostic core (`diagnose.py`, `rules.py`); unmatched or low-confidence errors are escalated to a Nebius Token Factory open model (`nebius.py`, key via `NEBIUS_API_KEY` env var only).
 
 ## Run the agent locally
