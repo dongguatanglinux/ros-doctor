@@ -1,0 +1,6 @@
+# ROS Doctor agent dependencies (Python 3.10+)
+# uagents 0.25.5 ships AgentChatProtocol 0.3.0 (verified 2026-12-13
+# against the official Fetch.ai chat-protocol guide).
+uagents==0.25.5
+openai>=1.30
+python-dotenv>=1.0
